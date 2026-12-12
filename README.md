@@ -5,6 +5,14 @@ A production-quality SaaS content planning and scheduling web application built 
 > **Core Architecture Rule: Zero AI Inside the Application**
 > This application contains **no OpenAI, Anthropic, Gemini, or local LLM API keys**. The customer uses their own **Claude** account, and Claude performs all intelligent work (ideation, caption writing, hashtag generation, content calendars) by calling our MCP server tools. Our app persists, organizes, previews, edits, schedules, and analyzes the content in SQLite.
 
+## Live Deployment
+
+- **Live Web App**: https://social-media-planner-b7ke.onrender.com
+- **MCP Streamable HTTP Endpoint**: `https://social-media-planner-b7ke.onrender.com/mcp`
+- **Health Check**: https://social-media-planner-b7ke.onrender.com/health
+
+> *(Note: Hosted on Render's free tier—if the service has been idle, the first request may take ~30–50 seconds to wake up.)*
+
 ---
 
 ## Problem Statement
@@ -171,12 +179,12 @@ Runs at `http://localhost:8000/mcp` (and `http://localhost:8000/health`), readin
 
 ### Method A: Remote MCP Connector in Claude (Claude.ai / Web / Mobile)
 
-1. Deploy the app publicly (e.g., on Render) so your MCP URL is reachable over HTTPS:
-   `https://<your-service>.onrender.com/mcp`
+1. Use the deployed Render MCP endpoint over HTTPS:
+   `https://social-media-planner-b7ke.onrender.com/mcp`
 2. Open **Claude → Settings → Connectors → Add custom connector**.
 3. Enter:
    - **Name**: `Social Media Planner`
-   - **Remote MCP server URL**: `https://<your-service>.onrender.com/mcp`
+   - **Remote MCP server URL**: `https://social-media-planner-b7ke.onrender.com/mcp`
 4. (Optional) If you set `MCP_API_KEY` in environment variables, configure the Bearer authorization header (`Authorization: Bearer <MCP_API_KEY>`).
 5. Start a new chat and enable the **Social Media Planner** connector tools.
 
@@ -197,7 +205,7 @@ Add the following to your `claude_desktop_config.json`:
   }
 }
 ```
-*(Replace `http://localhost:5000/mcp` with `https://<your-service>.onrender.com/mcp` for a live deployment, or `http://localhost:8000/mcp` if running the standalone MCP server.)*
+*(Replace `http://localhost:5000/mcp` with `https://social-media-planner-b7ke.onrender.com/mcp` for the live deployment, or `http://localhost:8000/mcp` if running the standalone MCP server.)*
 
 ---
 
