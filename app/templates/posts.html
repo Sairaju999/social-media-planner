@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}All Posts · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">All Posts</h1>
+    <p class="page-subtitle">View, filter, preview, edit, schedule, and manage all social posts in SQLite.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" id="refreshPostsBtn">Refresh</button>
+    <a href="{{ url_for('pages.create_post_page') }}" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Create Post
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filters-bar">
+    <input
+      type="search"
+      id="filterSearch"
+      class="filter-control"
+      style="flex:1; min-width:210px;"
+      placeholder="Search by title, caption, or hashtag..."
+      value="{{ request.args.get('search', '') }}"
+    />
+
+    <select id="filterPlatform" class="filter-control" aria-label="Filter by platform">
+      <option value="all">All Platforms</option>
+      {% for p in platforms %}
+        <option value="{{ p }}" {% if request.args.get('platform') == p %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+    </select>
+
+    <select id="filterStatus" class="filter-control" aria-label="Filter by status">
+      <option value="all">All Statuses</option>
+      {% for s in statuses %}
+        <option value="{{ s }}" {% if request.args.get('status') == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+
+    <select id="filterSort" class="filter-control" aria-label="Sort posts">
+      <option value="created_at:desc">Newest Created</option>
+      <option value="created_at:asc">Oldest Created</option>
+      <option value="scheduled_date:asc">Soonest Scheduled</option>
+      <option value="updated_at:desc">Recently Updated</option>
+    </select>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Post &amp; Caption</th>
+          <th>Platform</th>
+          <th>Type</th>
+          <th>Schedule</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="postsTableBody">
+        <tr>
+          <td colspan="8" class="empty-state">Loading posts...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal-backdrop" id="previewModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title" id="previewModalTitle">Post Preview</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal="previewModal">✕</button>
+    </div>
+    <div class="modal-body" id="previewModalBody"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-modal="previewModal">Close</button>
+      <a href="#" id="previewFullEditLink" class="btn btn-primary">Open in Full Editor</a>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Edit Modal -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Post <span id="editPostIdBadge" style="color:var(--text-muted); font-weight:500;"></span></h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal="editModal">✕</button>
+    </div>
+    <form id="quickEditForm">
+      <div class="modal-body">
+        <input type="hidden" id="editPostId" />
+        <div class="form-group">
+          <label class="form-label" for="editTitle">Post Title</label>
+          <input type="text" id="editTitle" class="form-input" required maxlength="200" />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="editPlatform">Platform</label>
+            <select id="editPlatform" class="form-select" required>
+              {% for p in platforms %}
+                <option value="{{ p }}">{{ p }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editContentType">Content Type</label>
+            <select id="editContentType" class="form-select" required>
+              {% for c in content_types %}
+                <option value="{{ c }}">{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="editCaption">Caption</label>
+          <textarea id="editCaption" class="form-textarea" required maxlength="5000"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="editHashtags">Hashtags</label>
+          <input type="text" id="editHashtags" class="form-input" placeholder="#marketing #saas" />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="editStatus">Status</label>
+            <select id="editStatus" class="form-select" required>
+              {% for s in statuses %}
+                <option value="{{ s }}">{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editScheduledDate">Scheduled Date</label>
+            <input type="date" id="editScheduledDate" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="editScheduledTime">Scheduled Time</label>
+          <input type="time" id="editScheduledTime" class="form-input" />
+        </div>
+
+        <div class="form-error" id="editFormError"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="editModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveEditBtn">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-header">
+      <h3 class="modal-title">Delete Post</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal="deleteModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;">Are you sure you want to delete <strong id="deletePostTitle"></strong>? This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-modal="deleteModal">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete Post</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/posts.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Settings &amp; MCP Setup · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Settings &amp; Claude MCP Integration</h1>
+    <p class="page-subtitle">Configure workspace preferences and connect your Claude account via Streamable HTTP MCP.</p>
+  </div>
+</div>
+
+<div class="grid-equal-2">
+  <!-- Workspace Settings -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Workspace Preferences</h2>
+        <p class="card-subtitle">Stored in SQLite alongside your social posts</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <form id="settingsForm">
+        <div class="form-group">
+          <label class="form-label" for="settingWorkspaceName">Workspace Name</label>
+          <input type="text" id="settingWorkspaceName" class="form-input" value="{{ settings.get('workspace_name', workspace_name) }}" required />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="settingUserName">Owner Name</label>
+            <input type="text" id="settingUserName" class="form-input" value="{{ settings.get('user_name', user_name) }}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="settingUserEmail">Owner Email</label>
+            <input type="email" id="settingUserEmail" class="form-input" value="{{ settings.get('user_email', user_email) }}" required />
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="settingDefaultPlatform">Default Platform</label>
+            <select id="settingDefaultPlatform" class="form-select">
+              {% for p in platforms %}
+                <option value="{{ p }}" {% if settings.get('default_platform', 'Instagram') == p %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="settingWeeklyGoal">Weekly Post Goal</label>
+            <input type="number" id="settingWeeklyGoal" class="form-input" min="1" max="500" value="{{ settings.get('weekly_post_goal', '10') }}" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="settingTimezone">Workspace Timezone</label>
+          <input type="text" id="settingTimezone" class="form-input" value="{{ settings.get('timezone', 'UTC') }}" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Save Settings</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MCP Connection Card -->
+  <div class="card" id="mcp-setup">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Claude MCP Connection</h2>
+        <p class="card-subtitle">Zero AI inside the app — Claude drives all content generation</p>
+      </div>
+      <span class="badge badge-published">Streamable HTTP</span>
+    </div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label">Unified Deployment MCP Endpoint</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="mcpEndpointField" class="form-input" readonly value="{{ unified_mcp_url }}" />
+          <button type="button" class="btn btn-secondary" id="copyMcpUrlBtn">Copy</button>
+        </div>
+        <span class="form-hint">
+          Standalone MCP service URL (if deployed separately): <code>{{ suggested_mcp_url }}</code><br />
+          Auth mode: <strong>{% if mcp_auth_enabled %}Bearer Token Required (MCP_API_KEY configured){% else %}Open Access (set MCP_API_KEY in .env to require Bearer auth){% endif %}</strong>
+        </span>
+      </div>
+
+      <h4 style="margin:16px 0 8px;">Connect to Claude (Claude.ai / Claude Desktop)</h4>
+      <ol style="margin:0 0 14px; padding-left:18px; color:var(--text-secondary); font-size:13px;">
+        <li>Open <strong>Claude → Settings → Connectors</strong> (or Custom Connectors).</li>
+        <li>Click <strong>Add custom connector</strong> and paste your MCP endpoint URL above.</li>
+        <li>If <code>MCP_API_KEY</code> is enabled, supply <code>Authorization: Bearer &lt;token&gt;</code>.</li>
+        <li>Try asking Claude: <em>"Create 5 Instagram posts for a clothing brand promoting its winter collection."</em></li>
+      </ol>
+
+      <h4 style="margin:14px 0 8px;">Claude Desktop JSON Config (via mcp-remote)</h4>
+      <pre class="code-box">{
+  "mcpServers": {
+    "social-media-planner": {
+      "command": "npx",
+      "args": ["mcp-remote", "{{ unified_mcp_url }}"]
+    }
+  }
+}</pre>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Exposed MCP Tools (8 Tools)</h2>
+      <p class="card-subtitle">Every tool executes real validated SQLite operations shared with this web app</p>
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Tool Name</th>
+          <th>Purpose</th>
+          <th>Key Parameters</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>create_post</code></td><td>Create a new social media post in SQLite</td><td>title, platform, caption, hashtags, content_type, scheduled_date, scheduled_time, status</td></tr>
+        <tr><td><code>get_all_posts</code></td><td>List posts with optional filters</td><td>platform, status</td></tr>
+        <tr><td><code>get_post</code></td><td>Fetch a single post by ID</td><td>post_id</td></tr>
+        <tr><td><code>update_post</code></td><td>Partially update an existing post</td><td>post_id, title, caption, hashtags, platform, scheduled_date, scheduled_time, status</td></tr>
+        <tr><td><code>delete_post</code></td><td>Delete a post by ID</td><td>post_id</td></tr>
+        <tr><td><code>schedule_post</code></td><td>Set/update scheduled date, time, and status</td><td>post_id, scheduled_date, scheduled_time, status</td></tr>
+        <tr><td><code>get_content_calendar</code></td><td>Retrieve scheduled posts in a date range</td><td>start_date, end_date, platform</td></tr>
+        <tr><td><code>get_analytics</code></td><td>Retrieve dynamic post counts and platform breakdown</td><td>(none)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+{% endblock %}

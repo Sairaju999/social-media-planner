@@ -1,0 +1,19 @@
+services:
+  # Unified service hosting Flask Web App at "/" and FastMCP Streamable HTTP at "/mcp"
+  # sharing the exact same SQLite database on Render's free or starter plan.
+  - type: web
+    name: social-media-planner
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn asgi:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: WORKSPACE_NAME
+        value: Volopay Studio
+      - key: MCP_API_KEY
+        value: ""

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Analytics · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Content Analytics</h1>
+    <p class="page-subtitle">Real-time database statistics across platforms, statuses, and monthly publishing cadence.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('pages.create_post_page') }}" class="btn btn-primary">Create Post</a>
+  </div>
+</div>
+
+<div class="info-banner" style="background:var(--bg-surface); border-color:var(--border); color:var(--text-secondary);">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+  <span>All metrics below are computed directly from your SQLite <code>posts</code> table. No synthetic likes, reach, or impressions are fabricated.</span>
+</div>
+
+<section class="stats-grid">
+  <div class="card stat-card">
+    <div>
+      <div class="stat-label">Total Posts Created</div>
+      <div class="stat-value">{{ analytics.total_posts }}</div>
+      <div class="stat-note">Target cadence: {{ weekly_post_goal }} / week</div>
+    </div>
+    <div class="stat-icon indigo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div>
+      <div class="stat-label">Draft Queue</div>
+      <div class="stat-value">{{ analytics.draft_posts }}</div>
+      <div class="stat-note">Awaiting scheduling</div>
+    </div>
+    <div class="stat-icon amber">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div>
+      <div class="stat-label">Scheduled Posts</div>
+      <div class="stat-value">{{ analytics.scheduled_posts }}</div>
+      <div class="stat-note">Assigned to calendar dates</div>
+    </div>
+    <div class="stat-icon blue">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div>
+      <div class="stat-label">Published Posts</div>
+      <div class="stat-value">{{ analytics.published_posts }}</div>
+      <div class="stat-note">Completed posts</div>
+    </div>
+    <div class="stat-icon emerald">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+  </div>
+</section>
+
+<section class="grid-equal-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Posts by Platform</h2>
+        <p class="card-subtitle">Distribution across Instagram, Facebook, LinkedIn, and X</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas id="analyticsPlatformChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Posts by Status</h2>
+        <p class="card-subtitle">Draft vs. Scheduled vs. Published</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas id="analyticsStatusChart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid-equal-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Monthly Content Creation Trends</h2>
+        <p class="card-subtitle">Posts created per month</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas id="analyticsMonthlyTrendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Scheduled vs. Published Posts</h2>
+        <p class="card-subtitle">Comparison by social platform</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas id="analyticsScheduledPublishedChart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.ANALYTICS_DATA = {{ analytics|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}
